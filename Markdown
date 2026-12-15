@@ -1,0 +1,29 @@
+# 20261215-fitness-tracker
+
+A personal fitness and workout tracking application designed to log training sessions, monitor consistency, and visualize progress over time.
+
+## Overview
+
+`20261215-fitness-tracker` helps you record workouts, plan routines, and review key fitness metrics in one place. It is structured to start lightweight and scale smoothly as you add analytics, custom templates, or cloud persistence.
+
+## Planned Features
+
+- **Workout Logging:** Record exercises, sets, reps, weights, duration, and session notes.
+- **Routine & Schedule Planning:** Create reusable workout templates and weekly training schedules.
+- **Progress & Consistency Tracking:** Track workout frequency, personal records (PRs), and body or wellness metrics over time.
+- **Data Management:** Export or back up workout logs so your training history stays portable.
+
+## Getting Started
+
+### Prerequisites
+
+- Git
+- Your chosen runtime or package manager (for example, Node.js, Python, or a static web server depending on your stack)
+
+### Installation & Setup
+
+1. **Clone the repository:**
+
+   ```bash
+   git clone [https://github.com/](https://github.com/)<your-username>/20261215-fitness-tracker.git
+   cd 20261215-fitness-tracker
