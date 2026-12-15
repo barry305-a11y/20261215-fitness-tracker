@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>體能紀錄器</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#1d2330;--mu:#6b7385;--ac:#2f7dd1;--ac2:#e3eefb;--ok:#2e9b5f;--bd:#e2e5ec;--wa:#d9822b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141820;--card:#1e2430;--tx:#e8ebf2;--mu:#98a1b5;--ac:#5aa2ee;--ac2:#25344a;--ok:#4cc588;--bd:#2f3748;--wa:#eaa05a}}
+:root[data-theme="dark"]{--bg:#141820;--card:#1e2430;--tx:#e8ebf2;--mu:#98a1b5;--ac:#5aa2ee;--ac2:#25344a;--ok:#4cc588;--bd:#2f3748;--wa:#eaa05a}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 -apple-system,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+main{max-width:760px;margin:0 auto;padding:12px}
+h1{font-size:20px;margin:6px 0 10px}h2{font-size:16px;margin:0 0 8px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.stat{background:var(--ac2);border-radius:10px;padding:10px}.stat b{display:block;font-size:19px}.stat span{color:var(--mu);font-size:12px}
+.tabs{display:flex;gap:6px;margin-bottom:10px}
+.tabs button{flex:1;padding:10px 0;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;font-size:15px}
+.tabs button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+label{display:block;font-size:13px;color:var(--mu);margin:8px 0 2px}
+input,select,button{font:inherit;color:var(--tx)}
+input,select{width:100%;padding:9px;border:1px solid var(--bd);border-radius:8px;background:var(--bg)}
+.btn{padding:9px 14px;border:0;border-radius:8px;background:var(--ac);color:#fff;cursor:pointer}
+.btn.g{background:var(--ac2);color:var(--ac)}.btn.r{background:#c9473d}
+.row{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}.row>*{flex:1;min-width:90px}.row .btn{flex:0 0 auto}
+.bar{height:12px;background:var(--ac2);border-radius:8px;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:var(--ac);transition:width .3s}
+.bar.ok i{background:var(--ok)}
+.mu{color:var(--mu);font-size:13px}
+.days{display:flex;gap:4px;margin:8px 0}.days div{flex:1;text-align:center;font-size:10px;color:var(--mu)}.days i{display:block;height:22px;border-radius:5px;background:var(--ac2);margin-bottom:2px}.days .on i{background:var(--ok)}.days .td i{outline:2px solid var(--ac)}
+.chip{display:inline-flex;gap:4px;align-items:center;background:var(--ac2);border-radius:14px;padding:2px 10px;margin:3px 3px 0 0;font-size:13px}
+.chip button{border:0;background:none;color:var(--mu);cursor:pointer;padding:0 2px}
+.quick{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+canvas{width:100%;height:200px;display:block}
+.hist{max-height:320px;overflow-y:auto;overflow-x:auto}
+.hi{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--bd);font-size:13px}
+.hi button{border:0;background:none;color:#c9473d;cursor:pointer}
+#toast{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));max-width:500px;margin:auto;background:#222a38;color:#fff;padding:10px 14px;border-radius:10px;display:none;z-index:9;text-align:center}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;z-index:10;padding:20px}
+#modal div{background:var(--card);border-radius:12px;padding:18px;max-width:360px}
+#sync{font-size:12px;color:var(--mu)}
+.hide{display:none}
+body.out main>section:not(#auth),body.out .tabs{display:none}body:not(.out) #auth{display:none}
+</style>
+</head>
+<body class="out">
+<main>
+<h1>🏃 體能紀錄器 <span id="sync">連線中…</span> <button class="btn g" id="logout" style="display:none;padding:3px 8px;font-size:12px">登出</button></h1>
+
+<section class="card" id="auth"><h2>登入</h2><label>Email</label><input type="email" id="a-em" autocomplete="username"><label>密碼</label><input type="password" id="a-pw" autocomplete="current-password"><p class="row"><button class="btn" id="a-in">登入</button><button class="btn g" id="a-up">註冊新帳號</button></p><div id="a-msg" class="mu"></div></section>
+<section class="card"><h2>今日總覽</h2><div class="grid" id="ov"></div></section>
+
+<div class="tabs" id="tabs"></div>
+
+<section class="card" id="p-workout">
+  <h2>記錄運動</h2>
+  <label>日期</label><input type="date" id="w-date">
+  <label>運動項目</label><select id="w-sport"></select>
+  <div class="row"><div><label>開始時間</label><input type="time" id="w-st"></div><div><label>結束時間</label><input type="time" id="w-et"></div></div>
+  <div class="row"><div><label>分鐘（填起訖會自動算）</label><input type="number" id="w-min" min="1" inputmode="numeric"></div><div><label>強度</label><select id="w-int"><option value="">—</option><option>輕鬆</option><option>中等</option><option>激烈</option></select></div></div>
+  <label>備註</label><input id="w-note">
+  <p><button class="btn" id="w-save">儲存運動</button></p>
+  <h2 style="margin-top:12px">自訂運動管理</h2>
+  <div class="row"><input id="w-new" placeholder="新增運動名稱"><button class="btn g" id="w-add">新增</button></div>
+  <div id="w-custom"></div>
+</section>
+
+<section class="card hide" id="p-water">
+  <h2>記錄喝水</h2>
+  <label>喝水時間（留空＝現在）</label><input type="time" id="h-time">
+  <div class="quick"><button class="btn g" data-ml="150">+150</button><button class="btn g" data-ml="250">+250</button><button class="btn g" data-ml="500">+500</button></div>
+  <div class="row"><div><label>自訂 ml</label><input type="number" id="h-ml" min="1" inputmode="numeric"></div><button class="btn" id="h-save">新增</button></div>
+  <label>喝水提醒（頁面開著時提示）</label>
+  <div class="row"><select id="r-on"><option value="0">關閉</option><option value="1">開啟</option></select><select id="r-min"><option value="30">每 30 分鐘</option><option value="60">每 60 分鐘</option><option value="90">每 90 分鐘</option><option value="120">每 120 分鐘</option></select></div>
+</section>
+
+<section class="card hide" id="p-sleep">
+  <h2>記錄睡眠</h2>
+  <label>起床日期</label><input type="date" id="s-date">
+  <div class="row"><div><label>入睡時間</label><input type="time" id="s-bed" value="23:00"></div><div><label>起床時間</label><input type="time" id="s-wake" value="07:00"></div></div>
+  <label>睡眠品質</label><select id="s-q"><option value="">—</option><option>良好</option><option>普通</option><option>不佳</option></select>
+  <p><button class="btn" id="s-save">儲存睡眠</button></p>
+</section>
+
+<section class="card hide" id="p-weight">
+  <h2>記錄體重</h2>
+  <div class="row"><div><label>日期</label><input type="date" id="b-date"></div><div><label>體重 kg</label><input type="text" id="b-kg" inputmode="decimal" placeholder="例如 65.5"></div></div>
+  <p><button class="btn" id="b-save">儲存體重</button></p>
+  <div id="b-msg" class="mu"></div>
+  <div id="b-rec" class="mu"></div>
+  <div class="row"><div><label>身高 cm（算 BMI）</label><input type="number" id="b-h" min="50" max="250" inputmode="decimal"></div><div><label>目標體重 kg</label><input type="text" id="b-goal" inputmode="decimal"></div><button class="btn g" id="b-setg">儲存身高與目標</button></div>
+</section>
+
+<section class="card"><h2>🔥 打卡 Streak</h2><div id="streak"></div></section>
+<section class="card"><h2>📅 本週提醒</h2><div id="week"></div>
+  <div class="row"><div><label>本週目標（分鐘）</label><input type="number" id="wg" min="1" inputmode="numeric"></div><button class="btn g" id="wg-set">儲存</button></div></section>
+<section class="card"><h2>⚖️ 體重曲線</h2><canvas id="cv"></canvas><div id="wt" class="mu"></div></section>
+<section class="card"><h2>💧 喝水目標</h2><div id="water"></div>
+  <div class="quick" id="wq"></div>
+  <div class="row"><div><label>每日目標（ml）</label><input type="number" id="hg" min="100" inputmode="numeric"></div><button class="btn g" id="hg-set">儲存</button></div></section>
+
+<section class="card"><h2>📊 週報統計</h2><div class="row"><button class="btn g" id="rp-prev">◀ 上週</button><b id="rp-t" style="text-align:center"></b><button class="btn g" id="rp-next">下週 ▶</button></div><div id="rp"></div></section>
+<section class="card"><h2>📋 歷史紀錄</h2>
+  <div class="row"><select id="hf"><option value="all">全部</option><option value="workout">運動</option><option value="water">喝水</option><option value="sleep">睡眠</option><option value="weight">體重</option></select>
+  <button class="btn g" id="x-ref">重新整理</button><button class="btn g" id="x-csv">匯出 CSV</button><button class="btn g" id="x-json">匯出備份 JSON</button><button class="btn r" id="x-clr">清除全部</button></div>
+  <div class="hist" id="hist"></div></section>
+</main>
+<div id="toast"></div>
+<div id="modal"><div><p><b>確定清除全部？</b><br>你在 fitness_log 與 fitness_settings 兩張表中的所有紀錄和目標，以及本機資料都會刪除，無法復原。建議先按「匯出備份 JSON」。</p><input id="m-txt" placeholder="輸入「清除」兩字確認"><div class="row"><button class="btn g" id="m-no">取消</button><button class="btn r" id="m-yes">確定清除</button></div></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DEF=['跑步','重訓','瑜伽','游泳','騎車','健走','籃球','羽球','登山','氣功','冥想'];
+const TYPES={workout:'運動',water:'喝水',sleep:'睡眠',weight:'體重'};
+const ymd=d=>{d=d||new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const addD=(s,n)=>{const d=new Date(s+'T00:00:00');d.setDate(d.getDate()+n);return ymd(d)};
+const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const num=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:null};
+let S={week_goal:num(LS.get('week_goal'))||1260,water_goal:num(LS.get('water_goal'))||2000,weight_goal:num(LS.get('weight_goal')),remind_on:false,remind_min:60,custom_sports:[],height:null};
+let R=[],sb=null,uid=null,setId=null,extra={},ready=false,tab='workout',dl=null,rTimer=null,rpOff=0;
+
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',2600)}
+function mirror(){LS.set('week_goal',S.week_goal);LS.set('water_goal',S.water_goal);S.weight_goal!=null?LS.set('weight_goal',S.weight_goal):LS.del('weight_goal')}
+const SBU='https://fwirigfbsquwbmiscrki.supabase.co',SBK='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ3aXJpZ2Zic3F1d2JtaXNjcmtpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3MDQyODUsImV4cCI6MjExMjI4MDI4NX0.MOmH4HI59e65txlmLtA3yR_jyBGFli6i09DXyGa2sV0',TB='fitness_log',ST='fitness_settings';
+function fromRow(r){const o={id:r.id,date:r.date,ts:Date.parse(r.created_at)||0,type:r.kind};
+  if(r.kind==='workout'){o.sport=r.sport||'';o.min=r.minutes||0;o.start=r.start_time||'';o.end=r.end_time||'';o.intensity=r.intensity||'';o.note=r.note||''}
+  else if(r.kind==='water'){o.ml=r.ml||0;o.time=r.at_time||''}
+  else if(r.kind==='sleep'){o.bed=r.bed_time||'';o.wake=r.wake_time||'';o.mins=r.sleep_minutes||0;o.quality=r.sleep_quality||''}
+  else if(r.kind==='weight'){o.kg=+r.kg;o.h=r.height_cm?+r.height_cm:null;o.time=r.at_time||''}
+  else return null;return o}
+function toRow(o){const b={kind:o.type,date:o.date};
+  if(o.type==='workout'){b.sport=o.sport;b.minutes=o.min;b.start_time=o.start||null;b.end_time=o.end||null;b.intensity=o.intensity||null;b.note=o.note||null}
+  else if(o.type==='water'){b.ml=o.ml;b.at_time=o.time}
+  else if(o.type==='sleep'){b.bed_time=o.bed;b.wake_time=o.wake;b.sleep_minutes=o.mins;b.sleep_quality=o.quality||null}
+  else{b.kg=o.kg;b.at_time=nowT();if(o.h){b.height_cm=o.h;b.bmi=+(o.kg/Math.pow(o.h/100,2)).toFixed(1)}}
+  return b}
+function applySettings(r){S.week_goal=r.week_goal||1260;S.water_goal=r.water_goal||2000;S.weight_goal=r.weight_goal!=null?+r.weight_goal:null;S.height=r.height_cm?+r.height_cm:S.height;
+  S.remind_on=!!r.water_reminder_on;S.remind_min=r.water_reminder_min||60;S.custom_sports=r.custom_sports||[]}
+async function saveS(){mirror();render();if(!sb||!uid){toast('尚未登入，目標僅存本機');return}
+  const {error}=await sb.from(ST).upsert({user_id:uid,week_goal:Math.round(S.week_goal),water_goal:Math.round(S.water_goal),weight_goal:S.weight_goal,height_cm:S.height,water_reminder_on:!!S.remind_on,water_reminder_min:S.remind_min,custom_sports:S.custom_sports||[],updated_at:new Date().toISOString()},{onConflict:'user_id'});
+  if(error)toast('雲端儲存失敗：'+error.message)}
+async function add(o){if(!sb||!uid){toast('尚未登入');return false}
+  const {data,error}=await sb.from(TB).insert({...toRow(o),user_id:uid}).select().single();if(error){toast('儲存失敗：'+error.message);return false}
+  const n=fromRow(data);if(n){R=R.concat(n);render()}return true}
+async function del(id){const {error}=await sb.from(TB).delete().eq('id',id);if(error){toast('刪除失敗：'+error.message);return}R=R.filter(r=>r.id!==id);render()}
+async function load(){let rows=[],from=0;
+  for(;;){const {data,error}=await sb.from(TB).select('*').order('created_at').range(from,from+999);if(error){$('sync').textContent='⚠️ 讀取失敗：'+error.message;return}rows=rows.concat(data);if(data.length<1000)break;from+=1000}
+  const {data:sr,error:e2}=await sb.from(ST).select('*').maybeSingle();if(e2){$('sync').textContent='⚠️ 讀取失敗：'+e2.message;return}
+  R=rows.map(fromRow).filter(Boolean);if(sr)applySettings(sr);
+  const hw=of('weight').filter(r=>r.h).sort((a,b)=>a.date<b.date?1:-1)[0];if(!S.height&&hw)S.height=hw.h;
+  mirror();$('sync').textContent='☁️ 已同步';setRemind();render()}
+const of=t=>R.filter(r=>r.type===t);
+
+function sleepMin(b,w){const [bh,bm]=b.split(':').map(Number),[wh,wm]=w.split(':').map(Number);let m=(wh*60+wm)-(bh*60+bm);if(m<=0)m+=1440;return m}
+const fmtH=m=>Math.floor(m/60)+' 小時 '+(m%60)+' 分';
+function bmi(kg){if(!S.height||!kg)return null;const v=kg/Math.pow(S.height/100,2);return {v:v.toFixed(1),l:v<18.5?'過輕':v<24?'正常':v<27?'過重':'肥胖'}}
+function lastBy(t){return of(t).sort((a,b)=>(b.date+(b.ts||0)).toString().localeCompare((a.date+(a.ts||0)).toString())||0)[0]}
+function latest(t){return of(t).sort((a,b)=>a.date===b.date?(b.ts||0)-(a.ts||0):(a.date<b.date?1:-1))[0]}
+
+function render(){
+  const today=ymd(),W=of('workout');
+  const tw=W.filter(r=>r.date===today),tmin=tw.reduce((a,r)=>a+r.min,0),tcnt=tw.reduce((a,r)=>a+(r.cnt||0),0);
+  const wat=of('water').filter(r=>r.date===today).reduce((a,r)=>a+r.ml,0);
+  const sl=latest('sleep'),wt=latest('weight'),bm=wt&&bmi(wt.kg);
+  $('ov').innerHTML=`<div class="stat"><b>${tmin} 分鐘</b><span>今日運動 · ${tw.length} 筆${tcnt?' · '+tcnt+' 次':''}</span></div>
+  <div class="stat"><b>${wat} ml</b><span>今日喝水 / ${S.water_goal}</span></div>
+  <div class="stat"><b>${sl?fmtH(sl.mins):'—'}</b><span>最近睡眠${sl?' · '+sl.date:''}</span></div>
+  <div class="stat"><b>${wt?wt.kg+' kg':'—'}</b><span>最近體重${bm?' · BMI '+bm.v+'（'+bm.l+'）':(wt?' · 請填身高算 BMI':'')}</span></div>`;
+
+  // sports
+  const all=DEF.concat(S.custom_sports||[]),cur=$('w-sport').value;
+  $('w-sport').innerHTML=all.map(s=>`<option>${esc(s)}</option>`).join('');if(all.includes(cur))$('w-sport').value=cur;
+  $('w-custom').innerHTML=(S.custom_sports||[]).map((s,i)=>`<span class="chip">${esc(s)}<button data-i="${i}">✕</button></span>`).join('')||'<span class="mu">尚無自訂運動（預設項目不可刪除）</span>';
+
+  // streak
+  const days=new Set(W.map(r=>r.date));let cur2=0,d=days.has(today)?today:addD(today,-1);while(days.has(d)){cur2++;d=addD(d,-1)}
+  const sorted=[...days].sort();let best=0,run=0,prev=null;sorted.forEach(x=>{run=(prev&&addD(prev,1)===x)?run+1:1;best=Math.max(best,run);prev=x});
+  let cells='';for(let i=13;i>=0;i--){const x=addD(today,-i);cells+=`<div class="${days.has(x)?'on':''} ${i==0?'td':''}"><i></i>${x.slice(8)}</div>`}
+  $('streak').innerHTML=`<div class="grid"><div class="stat"><b>${cur2} 天</b><span>目前連續</span></div><div class="stat"><b>${best} 天</b><span>最長連續</span></div></div><div class="days">${cells}</div><div>${days.has(today)?'✅ 今天已打卡':'⏳ 今天還沒打卡'}</div>`;
+
+  // week
+  const dow=(new Date().getDay()+6)%7,mon=addD(today,-dow),left=7-dow;
+  const wm=W.filter(r=>r.date>=mon&&r.date<=addD(mon,6)).reduce((a,r)=>a+r.min,0),need=Math.max(0,S.week_goal-wm),pct=Math.min(100,wm/S.week_goal*100);
+  $('week').innerHTML=`<div>已完成 <b>${wm}</b> / ${S.week_goal} 分鐘</div><div class="bar ${need?'':'ok'}"><i style="width:${pct}%"></i></div>`+(need?`<div class="mu">還差 ${need} 分鐘 · 本週還剩 ${left} 天（含今天） · 平均每天要動 ${Math.ceil(need/left)} 分鐘</div>`:'<div>🎉 本週目標達成！</div>');
+  if(document.activeElement!==$('wg'))$('wg').value=S.week_goal;
+
+  // water
+  const wp=Math.min(100,wat/S.water_goal*100),wn=Math.max(0,S.water_goal-wat);
+  $('water').innerHTML=`<div>今日 <b>${wat}</b> / ${S.water_goal} ml</div><div class="bar ${wn?'':'ok'}"><i style="width:${wp}%"></i></div>`+(wn?`<div class="mu">還差 ${wn} ml（約 ${Math.ceil(wn/250)} 杯，以 250 ml 計）</div>`:'<div>🎉 今日喝水達標！</div>');
+  if(document.activeElement!==$('hg'))$('hg').value=S.water_goal;
+  $('wq').innerHTML=[1500,2000,2500,3000].map(v=>`<button class="btn ${v==S.water_goal?'':'g'}" data-g="${v}">${v}</button>`).join('');
+  if(document.activeElement!==$('r-on')){$('r-on').value=S.remind_on?'1':'0';$('r-min').value=String(S.remind_min)}
+  if(document.activeElement!==$('b-h'))$('b-h').value=S.height||'';
+  if(document.activeElement!==$('b-goal'))$('b-goal').value=S.weight_goal??'';
+
+  chart();hist();report();recent();
+}
+
+function chart(){
+  const cv=$('cv'),W=of('weight').sort((a,b)=>a.date===b.date?(a.ts||0)-(b.ts||0):(a.date<b.date?-1:1)).slice(-14);
+  const dpr=window.devicePixelRatio||1,w=cv.clientWidth||300,h=200;cv.width=w*dpr;cv.height=h*dpr;
+  const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);
+  const cs=getComputedStyle(document.documentElement),mu=cs.getPropertyValue('--mu'),ac=cs.getPropertyValue('--ac'),wa=cs.getPropertyValue('--wa');
+  if(!W.length){c.fillStyle=mu;c.font='14px sans-serif';c.fillText('還沒有體重紀錄',12,100);$('wt').textContent='';return}
+  const vals=W.map(r=>r.kg);if(S.weight_goal!=null)vals.push(S.weight_goal);
+  let lo=Math.min(...vals)-1,hi=Math.max(...vals)+1;const px=34,py=16,X=i=>px+(W.length<2?(w-px-12)/2:i*(w-px-12)/(W.length-1)),Y=v=>h-24-(v-lo)/(hi-lo)*(h-24-py);
+  c.font='11px sans-serif';c.fillStyle=mu;c.strokeStyle=mu;c.lineWidth=.3;
+  for(let i=0;i<=3;i++){const v=lo+(hi-lo)*i/3,y=Y(v);c.beginPath();c.moveTo(px,y);c.lineTo(w-8,y);c.stroke();c.fillText(v.toFixed(1),0,y+4)}
+  if(S.weight_goal!=null){c.setLineDash([6,5]);c.strokeStyle=wa;c.lineWidth=1.5;c.beginPath();c.moveTo(px,Y(S.weight_goal));c.lineTo(w-8,Y(S.weight_goal));c.stroke();c.setLineDash([]);c.fillStyle=wa;c.fillText('目標 '+S.weight_goal,px+4,Y(S.weight_goal)-4)}
+  c.strokeStyle=ac;c.lineWidth=2;c.beginPath();W.forEach((r,i)=>i?c.lineTo(X(i),Y(r.kg)):c.moveTo(X(i),Y(r.kg)));c.stroke();
+  c.fillStyle=ac;W.forEach((r,i)=>{c.beginPath();c.arc(X(i),Y(r.kg),3,0,7);c.fill()});
+  c.fillStyle=mu;c.fillText(W[0].date.slice(5),px-4,h-6);if(W.length>1)c.fillText(W[W.length-1].date.slice(5),w-40,h-6);
+  const f=W[0].kg,l=W[W.length-1].kg,df=(l-f).toFixed(1);
+  let t=`起 ${f} kg → 訖 ${l} kg，變化 ${df>0?'+':''}${df} kg`;
+  if(S.weight_goal!=null){const g=(l-S.weight_goal).toFixed(1);t+=` ｜ 離目標 ${S.weight_goal} kg ${g>0?'還差 '+g+' kg':g<0?'已超過 '+Math.abs(g)+' kg':'已達成'}`}
+  $('wt').textContent=t;
+}
+
+function recent(){const L=of('weight').sort((a,b)=>a.date===b.date?(b.ts||0)-(a.ts||0):(a.date<b.date?1:-1)).slice(0,5);$('b-rec').innerHTML=L.length?'最近紀錄：'+L.map(r=>esc(r.date.slice(5))+' '+esc(r.kg)+' kg').join('　'):'還沒有體重紀錄';}
+function report(){
+  const today=ymd(),dow=(new Date().getDay()+6)%7,mon=addD(addD(today,-dow),rpOff*7),sun=addD(mon,6),n=rpOff<0?7:dow+1;
+  $('rp-t').textContent=mon.slice(5)+' ～ '+sun.slice(5)+(rpOff===0?'（本週）':'');$('rp-next').disabled=rpOff>=0;
+  const inW=r=>r.date>=mon&&r.date<=sun,W=of('workout').filter(inW),H=of('water').filter(inW),Sl=of('sleep').filter(inW),B=of('weight').filter(inW).sort((a,b)=>a.date===b.date?(a.ts||0)-(b.ts||0):(a.date<b.date?-1:1));
+  const tmin=W.reduce((a,r)=>a+r.min,0),ad=new Set(W.map(r=>r.date)).size,wd={};
+  H.forEach(r=>wd[r.date]=(wd[r.date]||0)+r.ml);const wv=Object.values(wd),wtot=wv.reduce((a,b)=>a+b,0),hit=wv.filter(v=>v>=S.water_goal).length;
+  const sAvg=Sl.length?Math.round(Sl.reduce((a,r)=>a+r.mins,0)/Sl.length):null,bch=B.length>1?(B[B.length-1].kg-B[0].kg).toFixed(1):null;
+  const cat={};W.forEach(r=>{const c=cat[r.sport]||(cat[r.sport]={m:0,n:0});c.m+=r.min;c.n++});
+  const arr=Object.entries(cat).sort((a,b)=>b[1].m-a[1].m);
+  $('rp').innerHTML=`<div class="grid" style="margin-top:10px">
+  <div class="stat"><b>${tmin} 分鐘</b><span>運動總量 · 達成目標 ${Math.round(tmin/S.week_goal*100)}%</span></div>
+  <div class="stat"><b>${ad} / ${n} 天</b><span>有運動天數 · 共 ${W.length} 筆</span></div>
+  <div class="stat"><b>${Math.round(wtot/n)} ml</b><span>平均每日喝水 · 達標 ${hit} 天</span></div>
+  <div class="stat"><b>${sAvg!=null?fmtH(sAvg):'—'}</b><span>平均睡眠 · ${Sl.length} 筆</span></div>
+  <div class="stat"><b>${bch!=null?(bch>0?'+':'')+bch+' kg':'—'}</b><span>體重變化 · ${B.length} 筆</span></div>
+  <div class="stat"><b>${W.length?Math.round(tmin/W.length):'—'} 分鐘</b><span>平均每次運動時間</span></div></div>
+  <h2 style="margin-top:14px">運動分類</h2>`+(arr.length?arr.map(([k,v])=>{const p=Math.round(v.m/tmin*100);return `<div style="margin-top:6px">${esc(k)}　${v.m} 分鐘 · ${v.n} 次 · ${p}%<div class="bar" style="margin:3px 0"><i style="width:${p}%"></i></div></div>`}).join(''):'<div class="mu">這週沒有運動紀錄</div>');
+}
+$('rp-prev').onclick=()=>{rpOff--;report()};$('rp-next').onclick=()=>{if(rpOff<0){rpOff++;report()}};
+function line(r){
+  if(r.type==='workout')return `${r.sport} ${r.start&&r.end?r.start+'–'+r.end+' · ':''}${r.min} 分鐘${r.intensity?' · '+r.intensity:''}${r.note?' · '+r.note:''}`;
+  if(r.type==='water')return `${r.time?r.time+' · ':''}${r.ml} ml`;
+  if(r.type==='sleep')return `${r.bed} → ${r.wake}（${fmtH(r.mins)}）`;
+  return `${r.kg} kg`;
+}
+function hist(){
+  const f=$('hf').value,L=R.filter(r=>f==='all'||r.type===f).sort((a,b)=>a.date===b.date?(b.ts||0)-(a.ts||0):(a.date<b.date?1:-1)).slice(0,300);
+  $('hist').innerHTML=L.map(r=>`<div class="hi"><span>${esc(r.date)} · ${TYPES[r.type]} · ${esc(line(r))}</span><button data-d="${esc(r.id)}">刪除</button></div>`).join('')||'<div class="mu">沒有紀錄</div>';
+}
+
+// tabs
+$('tabs').innerHTML=Object.keys(TYPES).map(k=>`<button data-t="${k}">${TYPES[k]}</button>`).join('');
+function showTab(){document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));Object.keys(TYPES).forEach(k=>$('p-'+k).classList.toggle('hide',k!==tab))}
+$('tabs').onclick=e=>{if(e.target.dataset.t){tab=e.target.dataset.t;showTab()}};
+['w-date','s-date','b-date'].forEach(i=>$(i).value=ymd());
+
+// workout
+$('w-save').onclick=async()=>{const st=$('w-st').value,et=$('w-et').value;const m=num($('w-min').value);if(!m||m<=0){toast('請輸入大於 0 的分鐘數，或填開始與結束時間');return}
+  if(await add({type:'workout',date:$('w-date').value||ymd(),sport:$('w-sport').value,min:m,start:st,end:et,intensity:$('w-int').value,note:$('w-note').value.trim()})){$('w-min').value='';$('w-st').value='';$('w-et').value='';$('w-int').value='';$('w-note').value='';toast('已儲存運動 ✅')}};
+$('w-add').onclick=()=>{const n=$('w-new').value.trim();if(!n)return;if(DEF.includes(n)||(S.custom_sports||[]).includes(n)){toast('已有這個項目');return}S.custom_sports=(S.custom_sports||[]).concat(n);$('w-new').value='';saveS().then(()=>$('w-sport').value=n)};
+$('w-custom').onclick=e=>{const i=e.target.dataset.i;if(i!=null){S.custom_sports.splice(+i,1);saveS()}};
+// water
+const nowT=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+function calcMin(){const a=$('w-st').value,b=$('w-et').value;if(a&&b)$('w-min').value=sleepMin(a,b)}
+$('w-st').onchange=$('w-et').onchange=calcMin;
+async function drink(ml){if(!ml||ml<=0){toast('請輸入大於 0 的 ml');return}const tm=$('h-time').value||nowT();if(await add({type:'water',date:ymd(),time:tm,ml})){$('h-ml').value='';$('h-time').value='';toast('+'+ml+' ml 💧')}}
+document.querySelectorAll('[data-ml]').forEach(b=>b.onclick=()=>drink(+b.dataset.ml));
+$('h-save').onclick=()=>drink(num($('h-ml').value));
+$('r-on').onchange=$('r-min').onchange=()=>{S.remind_on=$('r-on').value==='1';S.remind_min=+$('r-min').value;saveS();setRemind()};
+function setRemind(){clearInterval(rTimer);if(S.remind_on)rTimer=setInterval(()=>toast('💧 該喝水囉！'),S.remind_min*60000)}
+// sleep
+$('s-save').onclick=async()=>{const b=$('s-bed').value,w=$('s-wake').value;if(!b||!w){toast('請填入睡時間');return}
+  if(await add({type:'sleep',date:$('s-date').value||ymd(),bed:b,wake:w,mins:sleepMin(b,w),quality:$('s-q').value}))toast('已儲存睡眠 😴')};
+// weight
+$('b-save').onclick=async()=>{const k=num($('b-kg').value);if(!k||k<=0){toast('請輸入正確體重');$('b-msg').textContent='⚠️ 沒讀到體重數字，請輸入如 65.5';return}$('b-msg').textContent='儲存中…';if(await add({type:'weight',date:$('b-date').value||ymd(),kg:k,h:S.height||null})){$('b-kg').value='';toast('已儲存體重 '+k+' kg ⚖️');$('b-msg').textContent='✅ 已儲存 '+k+' kg'}else{$('b-msg').textContent='⚠️ 儲存失敗：雲端沒有回應，請確認標題旁顯示「☁️ 已同步」'}};
+$('b-setg').onclick=()=>{const h=num($('b-h').value),g=num($('b-goal').value);S.height=h>0?h:null;S.weight_goal=g>0?g:null;saveS();toast('已儲存')};
+// goals
+$('wg-set').onclick=()=>{const v=num($('wg').value);if(!v||v<=0){toast('請輸入正數');return}S.week_goal=v;saveS()};
+$('hg-set').onclick=()=>{const v=num($('hg').value);if(!v||v<=0){toast('請輸入正數');return}S.water_goal=v;saveS()};
+$('wq').onclick=e=>{if(e.target.dataset.g){S.water_goal=+e.target.dataset.g;saveS()}};
+// history
+$('hf').onchange=hist;$('x-ref').onclick=()=>{sb&&uid?load():render();toast('已重新整理')};
+$('hist').onclick=e=>{if(e.target.dataset.d)del(e.target.dataset.d)};
+function save(name,data){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/plain;charset=utf-8'}));a.download=name;document.body.appendChild(a);a.click();a.remove()}
+$('x-csv').onclick=()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const rows=[['日期','類型','項目','數值','單位','強度/品質','開始/入睡/喝水時間','結束/起床','備註']];
+  R.slice().sort((a,b)=>a.date<b.date?-1:1).forEach(r=>rows.push([r.date,TYPES[r.type],r.sport||'',r.min??r.ml??(r.mins!=null?r.mins:r.kg),r.type==='workout'?'分鐘':r.type==='water'?'ml':r.type==='sleep'?'分鐘':'kg',r.intensity||r.quality||'',r.bed||r.start||r.time||'',r.wake||r.end||'',r.note||'']));
+  save('fitness-'+ymd()+'.csv','\ufeff'+rows.map(r=>r.map(q).join(',')).join('\n'))};
+$('x-json').onclick=()=>save('fitness-backup-'+ymd()+'.json',JSON.stringify({exported:new Date().toISOString(),settings:S,records:R},null,2));
+$('x-clr').onclick=()=>$('modal').style.display='flex';
+$('m-no').onclick=()=>$('modal').style.display='none';
+$('m-yes').onclick=async()=>{if($('m-txt').value.trim()!=='清除'){toast('請輸入「清除」兩字確認');return}$('modal').style.display='none';const e1=await sb.from(TB).delete().eq('user_id',uid),e2=await sb.from(ST).delete().eq('user_id',uid),error=e1.error||e2.error;if(error){toast('清除失敗：'+error.message);return}['week_goal','water_goal','weight_goal'].forEach(LS.del);S={week_goal:1260,water_goal:2000,weight_goal:null,remind_on:false,remind_min:60,custom_sports:[],height:null};extra={};setId=null;R=[];$('m-txt').value='';render();setRemind();toast('已清除全部資料')};
+window.addEventListener('resize',chart);
+showTab();render();
+
+// auth
+function boot(){
+  if(SBK.startsWith('把')){$('sync').textContent='⚠️ 尚未填入 anon key';return}
+  sb=supabase.createClient(SBU,SBK);
+  sb.auth.onAuthStateChange((ev,ses)=>{if(ev==='TOKEN_REFRESHED')return;
+    if(ses&&ses.user){uid=ses.user.id;document.body.classList.remove('out');$('logout').style.display='';setTimeout(load,0)}
+    else{uid=null;R=[];document.body.classList.add('out');$('logout').style.display='none';$('sync').textContent='請登入'}});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&uid)load()});
+}
+$('a-in').onclick=async()=>{if(!sb)return;$('a-msg').textContent='登入中…';const {error}=await sb.auth.signInWithPassword({email:$('a-em').value.trim(),password:$('a-pw').value});$('a-msg').textContent=error?'登入失敗：'+error.message:''};
+$('a-up').onclick=async()=>{if(!sb)return;const {error}=await sb.auth.signUp({email:$('a-em').value.trim(),password:$('a-pw').value});$('a-msg').textContent=error?'註冊失敗：'+error.message:'已送出註冊，請到信箱確認後再登入'};
+$('logout').onclick=()=>sb&&sb.auth.signOut();
+boot();
+</script>
+</body>
+</html>
