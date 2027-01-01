@@ -1,0 +1,15 @@
+{
+  "name": "體能紀錄器",
+  "short_name": "體能紀錄",
+  "description": "記錄運動、喝水、睡眠與體重，資料同步到雲端",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f7f9",
+  "theme_color": "#2f7dd1",
+  "lang": "zh-Hant",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}

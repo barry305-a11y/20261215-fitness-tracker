@@ -39,7 +39,8 @@
 
 | 檔案 | 用途 |
 |---|---|
-| `fitness-supabase.html` | App 本體，單一 HTML 檔，部署時改名為 `index.html` |
+| `pwa/index.html` | App 本體（與 `fitness-supabase.html` 內容相同） |
+| `pwa/sw.js`、`pwa/manifest.json`、`pwa/icon-*.png` | 安裝成 App 與離線開啟所需的檔案（PWA），需與 `index.html` 放在同一層 |
 | `setup.sql` | 在 Supabase 建立新資料表與權限規則（RLS） |
 | `migrate.sql` | 把舊表 `fitness_records` 的資料複製到新表（只複製，不刪除） |
 | `import_backup.sql` | 把 claude.ai 版備份（`fitness-backup-2026-12-15.json`）匯入新表，含重複比對 |
@@ -143,6 +144,8 @@ where tablename in ('fitness_log', 'fitness_settings');
 
 ### 5.3 部署到 GitHub Pages
 
+> 請把 `pwa` 資料夾內的 **6 個檔案**（`index.html`、`sw.js`、`manifest.json`、`icon-180.png`、`icon-192.png`、`icon-512.png`）都上傳到專案根目錄。少了 `sw.js` 或 `manifest.json`，只是不能安裝與離線使用，其他功能不受影響。
+
 1. 在 GitHub 建立新的 repository。
 2. 上傳 `fitness-supabase.html`，檔名改成 `index.html`。
 3. 進入 repository 的 **Settings → Pages**，Source 選 Deploy from a branch，branch 選 `main`，資料夾選 `/ (root)`。
@@ -160,13 +163,23 @@ where tablename in ('fitness_log', 'fitness_settings');
 2. 標題旁出現「☁️ 已同步」代表連線成功。
 3. 在體重分頁填身高與目標體重，其他目標視需求調整。
 
-### 5.6 加到手機主畫面
+### 5.6 安裝成 App（PWA）
 
-- iPhone（Safari）：分享鈕 → 加入主畫面。
+- iPhone（Safari）：分享鈕 → 加入主畫面。必須用 Safari，其他瀏覽器在 iPhone 上不能安裝。
 - Android（Chrome）：右上角選單 → 加到主畫面。
 - 電腦（Chrome／Edge）：選單 → 投射、儲存和分享 → 建立捷徑（選單名稱依版本略有不同）。
 
 ---
+
+### 5.7 離線使用
+
+- **第一次需要連線**：開啟網頁並登入一次，瀏覽器才會把程式存起來。
+- **離線時可以**：開啟 App、查看上次同步的資料與所有報表、新增／編輯／刪除紀錄、修改目標。
+- **離線的資料先存在本機**：標題旁會顯示「📴 離線（N 筆待上傳）」。恢復連線後會自動依序上傳，完成後顯示「☁️ 已同步」。
+- **離線時不能做的事**：登入、註冊、「清除全部」。還有待上傳的資料時，「登出」也會被擋下，避免資料遺失。
+- **兩台裝置同時離線修改同一筆紀錄**：以最後上傳的那一台為準。
+- **待上傳的資料存在這台裝置的瀏覽器裡**：在上傳完成前，清除瀏覽器資料或解除安裝 App，待上傳的資料會一併消失。
+- **更新程式時**：重新上傳 `index.html` 後，第一次開啟（需連線）會載入新版；若畫面仍是舊版，關閉 App 再開一次。
 
 ## 6. 使用說明
 
@@ -282,7 +295,7 @@ where schemaname = 'public'
 提醒只在頁面開著時以頁內訊息顯示。網頁無法在關閉後推播，若需要真正的背景推播，必須改做 PWA 或原生 App。
 
 **Q：離線時能記錄嗎？**
-不能，需要連線才能儲存。
+可以。資料會先存在本機，恢復連線後自動上傳，詳見 5.7。
 
 **Q：舊程式還能用嗎？**
 舊表 `fitness_records` 沒有被修改，舊程式不受影響。但建議之後只用新程式，避免資料分散。
@@ -295,7 +308,7 @@ where schemaname = 'public'
 ## 11. 已知限制
 
 - 喝水提醒僅限頁面開啟時。
-- 需要連線才能記錄，沒有離線暫存。
+- 離線暫存只保存在該裝置的瀏覽器；上傳前清除瀏覽器資料會遺失尚未上傳的紀錄。
 - 相近時間的喝水比對（匯入時）有 2 分鐘的容許誤差，極少數情況可能把真實的相鄰兩筆當成同一筆。
 - 預設運動項目不能刪除，自訂項目刪除後，過去已記錄的資料仍保留原運動名稱。
 - 睡眠品質、運動強度的選項為固定選單。
