@@ -136,7 +136,7 @@ let R=[],sb=null,uid=null,setId=null,extra={},ready=false,tab='workout',dl=null,
 
 function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',2600)}
 function mirror(){LS.set('week_goal',S.week_goal);LS.set('water_goal',S.water_goal);S.weight_goal!=null?LS.set('weight_goal',S.weight_goal):LS.del('weight_goal')}
-const SBU='https://fwirigfbsquwbmiscrki.supabase.co',SBK='把 anon key 貼在這裡',TB='fitness_log',ST='fitness_settings';
+const SBU='https://fwirigfbsquwbmiscrki.supabase.co',SBK='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ3aXJpZ2Zic3F1d2JtaXNjcmtpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3MDQyODUsImV4cCI6MjExMjI4MDI4NX0.MOmH4HI59e65txlmLtA3yR_jyBGFli6i09DXyGa2sV0',TB='fitness_log',ST='fitness_settings';
 function fromRow(r){const o={id:r.id,date:r.date,ts:Date.parse(r.created_at)||0,type:r.kind};
   if(r.kind==='workout'){o.sport=r.sport||'';o.min=r.minutes||0;o.start=r.start_time||'';o.end=r.end_time||'';o.intensity=r.intensity||'';o.note=r.note||''}
   else if(r.kind==='water'){o.ml=r.ml||0;o.time=r.at_time||''}
